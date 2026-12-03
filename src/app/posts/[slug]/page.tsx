@@ -13,12 +13,12 @@ import Head from "next/head";
 import Image from "next/image";
 import { Icons } from "@/app/components/icons";
 interface Params {
-  params: {
+  params: Promise<{
     slug: string;
-  };
+  }>;
 }
 export async function generateMetadata({ params }: Params) {
-  const { slug } = params;
+  const { slug } = await params;
   const post = await getPost(slug);
   if (!post) {
     return;
@@ -49,7 +49,7 @@ export async function generateMetadata({ params }: Params) {
 export const revalidate = 60; // nextjs will revalidate this page every 60 seconds
 
 export default async function Page({ params }: Params) {
-  const { slug } = params;
+  const { slug } = await params;
   const post = await getPost(slug);
 
   const myPortableTextComponents = getPortableTextComponents;

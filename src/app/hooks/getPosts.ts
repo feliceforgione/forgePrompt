@@ -2,13 +2,14 @@ import { client } from "@root/sanity/lib/client";
 import { groq } from "next-sanity";
 import { GetPostQueryResult } from "@root/sanity.types";
 
+type Param = string | string[];
 export interface SearchParams {
-  date?: string;
-  title?: string;
-  postType?: string;
-  category?: string;
-  tag?: string;
-  search?: string;
+  date?: Param;
+  title?: Param;
+  postType?: Param;
+  category?: Param;
+  tag?: Param;
+  search?: Param;
 }
 
 export interface IComment {
@@ -46,12 +47,18 @@ type GetPostQueryResultExpanded = GetPostQueryResult & {
   comments?: IComment[];
 };
 
+const one = (v?: string | string[]) => (Array.isArray(v) ? v[0] : v);
+const direction = (v?: string | string[]) => {
+  const d = one(v)?.toLowerCase();
+  return d === "asc" || d === "desc" ? d : undefined;
+};
+
 export async function getPost(slug: string = "") {
-  const getPostQuery = groq`*[_type == "post" && slug.current == "${slug}"][0] {${postFields}, ${headings}, ${comments}}`;
+  const getPostQuery = groq`*[_type == "post" && slug.current == $slug][0] {${postFields}, ${headings}, ${comments}}`;
 
   return await client.fetch<GetPostQueryResultExpanded>(
     getPostQuery,
-    {},
+    { slug },
     { cache: cache }
   );
 }
@@ -59,38 +66,54 @@ export async function getPost(slug: string = "") {
 export async function getPosts(
   searchParams: SearchParams = {}
 ): Promise<GetPostQueryResult[]> {
-  const { date, title, category, postType, search, tag } = searchParams;
+  const category = one(searchParams.category);
+  const tag = one(searchParams.tag);
+  const postType = one(searchParams.postType);
+  const search = one(searchParams.search);
+  const date = direction(searchParams.date);
+  const title = direction(searchParams.title);
 
-  const postFilter = `_type=="post"`;
-  const categoryFilter = category
-    ? ` && ('${category}' in categories[]->slug.current)`
-    : "";
-  const tagFilter = tag ? ` && ('${tag}' in tags[]->slug.current)` : "";
-  const postTypeFilter = postType ? ` && postType == '${postType}'` : "";
-  const searchFilter = search
-    ? ` && (title match "${search}" ||  body match "${search}") `
-    : "";
-  const filter = `${postFilter}${categoryFilter}${tagFilter}${postTypeFilter}${searchFilter}`;
+  // User input is only ever passed as GROQ parameters, never interpolated.
+  const params: Record<string, string> = {};
+  let filter = `_type=="post"`;
+  if (category) {
+    filter += ` && ($category in categories[]->slug.current)`;
+    params.category = category;
+  }
+  if (tag) {
+    filter += ` && ($tagSlug in tags[]->slug.current)`;
+    params.tagSlug = tag;
+  }
+  if (postType) {
+    filter += ` && postType == $postType`;
+    params.postType = postType;
+  }
+  if (search) {
+    filter += ` && (title match $search || body match $search)`;
+    params.search = search;
+  }
 
-  const orderDate = date ? `publishedAt ${date}` : "";
-  const orderTitle = title ? `title ${title}` : "";
-  const order = orderDate || orderTitle;
-  const orderClause = order
-    ? ` | order(${order})`
-    : ` | order(publishedAt desc)`;
+  // Sort direction is restricted to a fixed allow-list ("asc" | "desc").
+  const order = date
+    ? `publishedAt ${date}`
+    : title
+      ? `title ${title}`
+      : "publishedAt desc";
 
   return await client.fetch(
-    groq`*[${filter}] ${orderClause} {${postFields}}`,
-    {},
+    groq`*[${filter}] | order(${order}) {${postFields}}`,
+    params,
     { cache: cache }
   );
 }
 
-export async function getPostsByTag(tag: string = "") {
-  return await client.fetch(
-    groq`*[_type == "post" && references(*[_type == "tag" && slug.current == "${tag}"]._id) ] {      
+export async function getPostsByTag(
+  tag: string = ""
+): Promise<GetPostQueryResult[]> {
+  return await client.fetch<GetPostQueryResult[]>(
+    groq`*[_type == "post" && references(*[_type == "tag" && slug.current == $tagSlug]._id)] {
       ${postFields}}`,
-    {},
+    { tagSlug: tag },
     { cache: cache }
   );
 }

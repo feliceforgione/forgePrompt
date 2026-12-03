@@ -5,15 +5,15 @@ import { ProductInfo } from "../components/ProductInfo";
 import { ProductGallery } from "../components/ProductGallery";
 
 interface Props {
-  params: {
+  params: Promise<{
     slug: string;
-  };
+  }>;
 }
 
 export default async function Page({ params }: Props) {
-  const { slug } = params;
+  const { slug } = await params;
   const products = await client.fetch<Product[]>(
-    groq`*[_type == "product" && slug.current == "${slug}"] {
+    groq`*[_type == "product" && slug.current == $slug] {
       name,
       currency,
       _id,
@@ -24,7 +24,7 @@ export default async function Page({ params }: Props) {
       "slug": slug.current,
       images
     }`,
-    {},
+    { slug },
     { cache: "no-cache" }
   );
 

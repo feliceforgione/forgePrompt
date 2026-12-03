@@ -6,13 +6,13 @@ import { Suspense } from "react";
 import PostsView from "../components/posts/PostsView";
 
 interface Props {
-  searchParams: SearchParams;
+  searchParams: Promise<SearchParams>;
 }
 
 export const revalidate = 60; // nextjs will revalidate this page every 60 seconds
 
 export default async function Page({ searchParams }: Props) {
-  const posts = await getPosts(searchParams);
+  const posts = await getPosts(await searchParams);
   return (
     <main className="mx-auto max-w-6xl px-6">
       <div className="flex items-center justify-between border-b border-gray-200 pb-4 pt-4 dark:border-gray-800">

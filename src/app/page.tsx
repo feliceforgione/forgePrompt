@@ -5,13 +5,13 @@ import { getPosts, SearchParams } from "@/app/hooks/getPosts";
 import Link from "next/link";
 
 interface Props {
-  searchParams: SearchParams;
+  searchParams: Promise<SearchParams>;
 }
 
 export const revalidate = 60; // nextjs will revalidate this page every 60 seconds
 
 export default async function Home({ searchParams }: Props) {
-  const posts = await getPosts(searchParams);
+  const posts = await getPosts(await searchParams);
 
   return (
     <div>

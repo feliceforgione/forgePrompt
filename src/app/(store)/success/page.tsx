@@ -3,13 +3,13 @@ import { stripe } from "@/lib/stripe";
 import { CheckoutSession } from "../cart/components/CheckoutSession";
 
 interface Props {
-  searchParams: {
+  searchParams: Promise<{
     session_id?: string;
-  };
+  }>;
 }
 
 export default async function Page({ searchParams }: Props) {
-  const sessionID = searchParams?.session_id ?? "";
+  const sessionID = (await searchParams)?.session_id ?? "";
   const checkoutSession = await stripe.checkout.sessions.retrieve(sessionID);
   const customerDetails = checkoutSession?.customer_details;
 

@@ -5,20 +5,20 @@ import Link from "next/link";
 import React from "react";
 
 interface Params {
-  params: {
+  params: Promise<{
     tag: string;
-  };
+  }>;
 }
 
 export const revalidate = 60; // nextjs will revalidate this page every 60 seconds
 
 export async function generateMetadata({ params }: Params) {
-  const { tag } = params;
+  const { tag } = await params;
   return {
-    title: `#${params.tag}`,
+    title: `#${tag}`,
     description: `Posts with the tag ${tag}`,
     openGraph: {
-      title: `#${params.tag}`,
+      title: `#${tag}`,
       description: `Posts with tag ${tag}`,
       url: `${siteConfig.url}/tags/${tag}`,
       siteName: "Forge Prompt",
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: Params) {
 }
 
 async function Page({ params }: Params) {
-  const { tag } = params;
+  const { tag } = await params;
   const posts = await getPostsByTag(tag);
 
   return (
