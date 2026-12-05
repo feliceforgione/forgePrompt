@@ -1,16 +1,18 @@
 # syntax=docker/dockerfile:1
-FROM node:22-alpine AS deps
-WORKDIR /app
-# husky's "prepare" script fails without .git
-ENV HUSKY=0
-COPY package.json package-lock.json ./
-RUN npm ci
-
 FROM node:22-alpine AS build
 WORKDIR /app
+# husky's "prepare" script fails without .git
+ENV HUSKY=0 NEXT_TELEMETRY_DISABLED=1
+COPY package.json package-lock.json ./
+# Install and build in one stage: copying node_modules between stages took ~50s
+# on the server. Cache mounts (npm here, .next/cache below) only help when the
+# build cache is on: in Coolify, leave "Disable Build Cache" unticked.
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
+
 # NEXT_PUBLIC_* values are inlined into the bundle at build time.
 # The Sanity ones are also required: sanity/env.ts throws if they're missing,
 # and pages fetch Sanity during `next build`.
+# Declared after `npm ci` so changing a value doesn't force a reinstall.
 ARG NEXT_PUBLIC_DOMAIN
 ARG NEXT_PUBLIC_ENABLESHOPPING
 ARG NEXT_PUBLIC_SANITY_PROJECT_ID
@@ -26,11 +28,10 @@ ENV NEXT_PUBLIC_DOMAIN=$NEXT_PUBLIC_DOMAIN \
     NEXT_PUBLIC_SANITY_API_VERSION=$NEXT_PUBLIC_SANITY_API_VERSION \
     NEXT_PUBLIC_SANITY_API_KEY=$NEXT_PUBLIC_SANITY_API_KEY \
     NEXT_PUBLIC_STRIPE_PUBLIC_KEY=$NEXT_PUBLIC_STRIPE_PUBLIC_KEY \
-    NEXT_PUBLIC_UMAMI_WEBSITE_ID=$NEXT_PUBLIC_UMAMI_WEBSITE_ID \
-    NEXT_TELEMETRY_DISABLED=1
-COPY --from=deps /app/node_modules ./node_modules
+    NEXT_PUBLIC_UMAMI_WEBSITE_ID=$NEXT_PUBLIC_UMAMI_WEBSITE_ID
 COPY . .
-RUN npm run build
+# Next's compile cache persists between builds, so only changed code recompiles
+RUN --mount=type=cache,target=/app/.next/cache npm run build
 
 FROM node:22-alpine AS runner
 # HOSTNAME="::" listens on IPv4 + IPv6: Alpine resolves "localhost" to ::1,
