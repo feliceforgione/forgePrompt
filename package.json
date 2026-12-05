@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "engines": {
-    "node": "20.x"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "next dev",
@@ -14,7 +14,9 @@
     "prepare": "husky",
     "test": "vitest",
     "test:ui": "vitest --ui",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "scan": "grype dir:. --only-fixed --fail-on critical",
+    "scan:image": "sh scripts/scan-image.sh"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": "npm run lint"

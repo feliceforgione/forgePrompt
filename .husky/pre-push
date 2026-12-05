@@ -1,0 +1,11 @@
+# Scan the Docker image before pushing to main (Coolify auto-deploys main).
+# Git passes "<local ref> <local sha> <remote ref> <remote sha>" lines on stdin.
+zero="0000000000000000000000000000000000000000"
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ] && [ "$local_sha" != "$zero" ]; then
+    sh scripts/scan-image.sh "$local_sha" || {
+      echo "pre-push: image scan failed, push to main blocked" >&2
+      exit 1
+    }
+  fi
+done
