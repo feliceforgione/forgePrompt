@@ -1,0 +1,17 @@
+node_modules
+.next
+out
+build
+coverage
+.git
+.github
+.husky
+.vscode
+.sanity
+_setup
+*.tsbuildinfo
+next-env.d.ts
+.env*
+npm-debug.log*
+Dockerfile
+.dockerignore
