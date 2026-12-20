@@ -13,6 +13,7 @@ type Inputs = {
   name: string;
   email: string;
   comment: string;
+  website: string;
 };
 
 interface Props {
@@ -28,12 +29,12 @@ function AddComment({ postId }: Props) {
   } = useForm<Inputs>();
 
   const onSubmit = async (data: Inputs) => {
-    const { name, email, comment } = data;
+    const { name, email, comment, website } = data;
     const response = await fetch("/api/comment", {
       method: "POST",
-      body: JSON.stringify({ name, email, comment, postId }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, email, comment, postId, website }),
     });
-    console.log(response);
     if (!response.ok) {
       console.log("Failed to add comment");
       return;
@@ -85,6 +86,15 @@ function AddComment({ postId }: Props) {
             {errors.comment && (
               <p className="formErrorMessage">Minumum 10 characters.</p>
             )}
+            {/* Honeypot: hidden from people, bots tend to fill it in */}
+            <input
+              type="text"
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              className="absolute -left-[9999px] h-0 w-0 opacity-0"
+              {...register("website")}
+            />
             <input
               type="submit"
               disabled={isSubmitting}

@@ -1,4 +1,4 @@
-import { client } from "@root/sanity/lib/client";
+import { client, REVALIDATE_SECONDS } from "@root/sanity/lib/client";
 import { groq } from "next-sanity";
 import { GetPostQueryResult } from "@root/sanity.types";
 
@@ -19,8 +19,6 @@ export interface IComment {
   _id: string;
   _createdAt: string;
 }
-
-const cache = "default";
 
 const postFields = `
   _id,
@@ -59,7 +57,7 @@ export async function getPost(slug: string = "") {
   return await client.fetch<GetPostQueryResultExpanded>(
     getPostQuery,
     { slug },
-    { cache: cache }
+    { next: { revalidate: REVALIDATE_SECONDS, tags: ["sanity", "comments"] } }
   );
 }
 
@@ -103,7 +101,7 @@ export async function getPosts(
   return await client.fetch(
     groq`*[${filter}] | order(${order}) {${postFields}}`,
     params,
-    { cache: cache }
+    { next: { revalidate: REVALIDATE_SECONDS, tags: ["sanity"] } }
   );
 }
 
@@ -114,6 +112,6 @@ export async function getPostsByTag(
     groq`*[_type == "post" && references(*[_type == "tag" && slug.current == $tagSlug]._id)] {
       ${postFields}}`,
     { tagSlug: tag },
-    { cache: cache }
+    { next: { revalidate: REVALIDATE_SECONDS, tags: ["sanity"] } }
   );
 }

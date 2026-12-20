@@ -9,16 +9,17 @@ COPY package.json package-lock.json ./
 # build cache is on: in Coolify, leave "Disable Build Cache" unticked.
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 
-# NEXT_PUBLIC_* values are inlined into the bundle at build time.
-# The Sanity ones are also required: sanity/env.ts throws if they're missing,
-# and pages fetch Sanity during `next build`.
+# NEXT_PUBLIC_* values are inlined into the bundle at build time, so they must
+# never hold secrets. The Sanity ones are also required: sanity/env.ts throws
+# if they're missing, and pages fetch Sanity during `next build`.
+# Secrets (SANITY_API_WRITE_TOKEN, STRIPE_SECRET_KEY, ...) are runtime-only:
+# set them in Coolify without "Build Variable" ticked.
 # Declared after `npm ci` so changing a value doesn't force a reinstall.
 ARG NEXT_PUBLIC_DOMAIN
 ARG NEXT_PUBLIC_ENABLESHOPPING
 ARG NEXT_PUBLIC_SANITY_PROJECT_ID
 ARG NEXT_PUBLIC_SANITY_DATASET
 ARG NEXT_PUBLIC_SANITY_API_VERSION
-ARG NEXT_PUBLIC_SANITY_API_KEY
 ARG NEXT_PUBLIC_STRIPE_PUBLIC_KEY
 ARG NEXT_PUBLIC_UMAMI_WEBSITE_ID
 ENV NEXT_PUBLIC_DOMAIN=$NEXT_PUBLIC_DOMAIN \
@@ -26,7 +27,6 @@ ENV NEXT_PUBLIC_DOMAIN=$NEXT_PUBLIC_DOMAIN \
     NEXT_PUBLIC_SANITY_PROJECT_ID=$NEXT_PUBLIC_SANITY_PROJECT_ID \
     NEXT_PUBLIC_SANITY_DATASET=$NEXT_PUBLIC_SANITY_DATASET \
     NEXT_PUBLIC_SANITY_API_VERSION=$NEXT_PUBLIC_SANITY_API_VERSION \
-    NEXT_PUBLIC_SANITY_API_KEY=$NEXT_PUBLIC_SANITY_API_KEY \
     NEXT_PUBLIC_STRIPE_PUBLIC_KEY=$NEXT_PUBLIC_STRIPE_PUBLIC_KEY \
     NEXT_PUBLIC_UMAMI_WEBSITE_ID=$NEXT_PUBLIC_UMAMI_WEBSITE_ID
 COPY . .

@@ -1,4 +1,4 @@
-import { client } from "@root/sanity/lib/client";
+import { client, REVALIDATE_SECONDS } from "@root/sanity/lib/client";
 import PostFilterForm from "./PostFilterForm";
 import { groq } from "next-sanity";
 
@@ -19,8 +19,6 @@ interface Props {
   enableTags?: boolean;
 }
 
-const cache = "default";
-
 export async function PostFilters({
   enableCategories,
   enablePostTypes,
@@ -32,7 +30,7 @@ export async function PostFilters({
     const categories = await client.fetch(
       groq`*[_type == "category"] {"value":slug.current, "label": title}`,
       {},
-      { cache: cache }
+      { next: { revalidate: REVALIDATE_SECONDS, tags: ["sanity"] } }
     );
 
     filters.push({
@@ -46,7 +44,7 @@ export async function PostFilters({
     const postTypes = await client.fetch(
       groq`array::unique(*[_type=="post" ].postType)`,
       {},
-      { cache: cache }
+      { next: { revalidate: REVALIDATE_SECONDS, tags: ["sanity"] } }
     );
 
     const postTypesFilter = postTypes.map((postType: string) => ({
@@ -65,7 +63,7 @@ export async function PostFilters({
     const tags = await client.fetch(
       groq`*[_type == "tag"] {"value":slug.current, "label": title}`,
       {},
-      { cache: cache }
+      { next: { revalidate: REVALIDATE_SECONDS, tags: ["sanity"] } }
     );
     filters.push({ id: "tag", name: "Tags", options: tags });
   }

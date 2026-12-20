@@ -6,7 +6,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: "/studio",
+      // "/*?" stops crawlers walking every filter/sort/search combination
+      disallow: ["/studio", "/api/", "/*?"],
     },
     sitemap: `${siteConfig.url}/sitemap.xml`,
   };

@@ -1,5 +1,5 @@
 import { Product } from "@root/sanity.types";
-import { client } from "@root/sanity/lib/client";
+import { client, REVALIDATE_SECONDS } from "@root/sanity/lib/client";
 import { groq } from "next-sanity";
 import { ProductInfo } from "../components/ProductInfo";
 import { ProductGallery } from "../components/ProductGallery";
@@ -25,7 +25,7 @@ export default async function Page({ params }: Props) {
       images
     }`,
     { slug },
-    { cache: "no-cache" }
+    { next: { revalidate: REVALIDATE_SECONDS, tags: ["sanity"] } }
   );
 
   const product = products[0];

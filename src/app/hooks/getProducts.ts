@@ -1,4 +1,4 @@
-import { client } from "@root/sanity/lib/client";
+import { client, REVALIDATE_SECONDS } from "@root/sanity/lib/client";
 import { groq } from "next-sanity";
 import { Product } from "@root/sanity.types";
 
@@ -16,7 +16,7 @@ export async function getProducts() {
       images
     } `,
     {},
-    { cache: "no-cache" }
+    { next: { revalidate: REVALIDATE_SECONDS, tags: ["sanity"] } }
   );
 
   return products;

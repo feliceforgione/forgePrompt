@@ -1,5 +1,5 @@
 import { Tag } from "@root/sanity.types";
-import { client } from "@root/sanity/lib/client";
+import { client, REVALIDATE_SECONDS } from "@root/sanity/lib/client";
 import { groq } from "next-sanity";
 
 export async function getTagCounts() {
@@ -9,7 +9,7 @@ export async function getTagCounts() {
         "count": count(*[_type == "post" && references("tags", ^._id)])
       }`,
     {},
-    { cache: "default" }
+    { next: { revalidate: REVALIDATE_SECONDS, tags: ["sanity"] } }
   );
 }
 
@@ -20,6 +20,6 @@ export async function getTags() {
         slug
       }`,
     {},
-    { cache: "default" }
+    { next: { revalidate: REVALIDATE_SECONDS, tags: ["sanity"] } }
   );
 }
