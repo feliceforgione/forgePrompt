@@ -56,6 +56,14 @@ if ! git -C "$root" archive --format=tar "$ref" | docker build "$@" -t "$tag" - 
   exit 1
 fi
 
+# Update the vulnerability DB as its own visible step: an update can mean a
+# multi-GB download, which looks like a hang when it happens silently mid-scan.
+echo "scan-image: checking Grype DB (an update can be a large download)..."
+if ! grype db check >/dev/null 2>&1; then
+  echo "scan-image: updating Grype DB..."
+  grype db update
+fi
+
 echo "scan-image: scanning $tag (fail on critical, fixed only)..."
-grype "$tag" --only-fixed --fail-on critical
+GRYPE_DB_AUTO_UPDATE=false grype "$tag" --only-fixed --fail-on critical
 echo "scan-image: passed"
